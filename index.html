@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickCart War Room — Quick-Commerce Unit Economics &amp; Operations Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060913;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .nav-tab { color: #94a3b8; border: 1px solid transparent; }
+    .nav-tab:hover { color: #fff; background: rgba(30, 41, 59, 0.7); }
+    .nav-tab.is-active { color: #fff; background: rgba(14, 165, 233, 0.16); border-color: rgba(56, 189, 248, 0.4); }
+    .grid-cell {
+      transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+    .grid-cell:hover {
+      transform: scale(1.03);
+      z-index: 10;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#060913] text-slate-200 selection:bg-sky-500/30">
+
+  <!-- Top Header (Clean Single-Bar Navigation, no 3-page stepper heading) -->
+  <header class="border-b border-slate-800/90 bg-slate-950/90 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-[1640px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center border border-emerald-400/30 shadow-lg shadow-emerald-500/10">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-base sm:text-lg font-bold tracking-tight text-white">QuickCart War Room</span>
+            <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Operations &amp; Unit Economics Sim</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden md:block">6-Quarter Quick-Commerce Strategy Simulation for Business &amp; Management Classrooms</p>
+        </div>
+      </div>
+
+
+
+      <div class="flex items-center justify-end gap-2">
+        <select id="headerCitySelect" aria-label="Select City Market" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer"></select>
+        <span id="headerQuarterBadge" class="hidden xl:inline-block font-mono text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-sky-300">Q1 / 6</span>
+        <span id="headerCashBadge" class="hidden xl:inline-block font-mono text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-emerald-300">Cash: ₹10.00 Cr</span>
+        <div class="relative" id="menuWrap">
+          <button type="button" id="menuToggleBtn" aria-label="Open Navigation Menu" aria-expanded="false" class="w-9 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 flex flex-col items-center justify-center gap-1.5 transition">
+            <span class="w-4.5 w-4 h-0.5 bg-slate-200 rounded-full block"></span>
+            <span class="w-4.5 w-4 h-0.5 bg-slate-200 rounded-full block"></span>
+            <span class="w-4.5 w-4 h-0.5 bg-slate-200 rounded-full block"></span>
+          </button>
+          <div id="navDropdown" class="hidden absolute right-0 mt-2 w-56 rounded-xl border border-slate-700 bg-slate-950/95 backdrop-blur-md shadow-2xl p-1.5 z-50">
+            <p class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">Jump to Section</p>
+            <button type="button" data-jump="1" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center justify-between">
+              <span>Market &amp; Preset</span>
+              <span class="text-[10px] font-mono text-emerald-400">Setup</span>
+            </button>
+            <button type="button" data-jump="2" class="nav-tab is-active w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center justify-between mt-0.5">
+              <span>War Room</span>
+              <span class="text-[10px] font-mono text-sky-400">Play</span>
+            </button>
+            <button type="button" data-jump="3" class="nav-tab w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center justify-between mt-0.5">
+              <span>Debrief &amp; Compare</span>
+              <span class="text-[10px] font-mono text-indigo-400">Radar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
+
+  <!-- BAR 1: Market & Preset Setup -->
+  <details id="barSetup" style="scroll-margin-top: 72px;" class="rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden">
+    <summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-900 transition select-none">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span class="text-sm font-bold text-white">Market &amp; Preset Setup</span>
+        <span id="bar1Summary" class="text-xs font-mono text-slate-400">Bengaluru • Balanced Unit Economics</span>
+      </div>
+      <span class="text-xs font-mono text-sky-300">Click to expand / collapse ▾</span>
+    </summary>
+    <div class="px-4 sm:px-6 py-6 space-y-6 border-t border-slate-800">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <span class="inline-block text-[11px] font-mono uppercase tracking-wider text-emerald-400 mb-1">Classroom Simulation Briefing</span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white">Can you make 10-minute delivery profitable?</h1>
+          <p class="text-sm text-slate-400 mt-1 max-w-2xl">You are the Chief Operating Officer of <strong class="text-slate-200">QuickCart</strong>. Over 6 quarters, balance dark-store network coverage, rider capacity, discounting, and SKU margin while surviving real-world market shocks.</p>
+        </div>
+        <button type="button" data-goto="2" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition shrink-0">Back to War Room →</button>
+      </div>
+
+      <!-- Learning Objectives Strip -->
+      <div class="grid sm:grid-cols-4 gap-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+          <p class="text-[11px] font-mono text-sky-400 uppercase">01 · Unit Economics</p>
+          <p class="text-xs font-semibold text-white mt-1">Contribution Margin</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">See how discounts, delivery fees, and COGS shape per-order profit.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+          <p class="text-[11px] font-mono text-emerald-400 uppercase">02 · Network Design</p>
+          <p class="text-xs font-semibold text-white mt-1">Dark-Store Placement</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Maximize demand coverage without paying overlapping fixed rent.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+          <p class="text-[11px] font-mono text-amber-400 uppercase">03 · Capacity &amp; SLA</p>
+          <p class="text-xs font-semibold text-white mt-1">Queueing &amp; Fleet Sizing</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Balance idle rider burn against 10-minute SLA breaches &amp; churn.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+          <p class="text-[11px] font-mono text-rose-400 uppercase">04 · Capital Discipline</p>
+          <p class="text-xs font-semibold text-white mt-1">Runway &amp; Shock Resilience</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Survive monsoons, price wars, and stockouts without running out of cash.</p>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-sm font-semibold text-slate-200 mb-2">1. Select City Market</h2>
+        <div class="grid sm:grid-cols-3 gap-3" id="cityCards"></div>
+      </div>
+
+      <div>
+        <h2 class="text-sm font-semibold text-slate-200 mb-2">2. Choose Starting Strategy Preset (editable every quarter)</h2>
+        <div class="grid sm:grid-cols-3 gap-3" id="archetypeCards"></div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+        <p class="text-xs text-slate-400">Tip for Instructors: Split students into teams, assign different starting presets, and compare outcomes in Debrief &amp; Compare.</p>
+        <button type="button" data-goto="2" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition">Launch War Room →</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- BAR 2: War Room (Open by default) -->
+  <details id="barWarRoom" style="scroll-margin-top: 72px;" open class="rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden">
+    <summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-900 transition select-none">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span class="text-sm font-bold text-white">QuickCart War Room</span>
+        <span id="bar2Summary" class="text-xs font-mono text-slate-400">Q1 / 6 • Live Unit Economics</span>
+      </div>
+      <span class="text-xs font-mono text-sky-300">Click to expand / collapse ▾</span>
+    </summary>
+    <div class="p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px] gap-3.5 items-start border-t border-slate-800">
+
+      <!-- Left/Main Column: Shock Banner + City Grid + Operational Levers + Trend -->
+      <div class="flex flex-col gap-3 min-w-0">
+
+        <!-- Collapsible How to Play Guide -->
+        <details id="howToPlay" open class="rounded-xl border border-slate-800 bg-slate-950/90 px-3.5 py-2.5">
+          <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-sky-300 select-none">
+            <span>How to Play (30-Second Quick Start)</span>
+            <span class="text-[11px] font-mono text-slate-400">Click to hide / show</span>
+          </summary>
+          <div class="mt-2.5 pt-2.5 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 text-[11px] text-slate-300">
+            <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2">
+              <p class="font-bold text-white">1. Place Dark Stores</p>
+              <p class="text-slate-400 mt-0.5">Click grid cells to place green <b>DS</b> stores over purple dots. Avoid amber overlap (wasted rent).</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2">
+              <p class="font-bold text-white">2. Tune 4 Levers</p>
+              <p class="text-slate-400 mt-0.5">Keep <b>Contrib. Margin</b> green (₹+) and <b>10-Min SLA</b> at <b>≥88%</b> using riders, promos, mix &amp; fees.</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2">
+              <p class="font-bold text-white">3. Fix Any Issue</p>
+              <p class="text-slate-400 mt-0.5">Stuck on a red/yellow alert? Click <b>Fix Automatically</b> (or <b>Fix All</b>) on the right panel.</p>
+            </div>
+            <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2">
+              <p class="font-bold text-white">4. Run Q1–Q6 &amp; Compare</p>
+              <p class="text-slate-400 mt-0.5">Click <b>Execute Quarter</b> 6 times, <b>Save Snapshot</b>, then open <b>Debrief &amp; Compare</b>.</p>
+            </div>
+          </div>
+        </details>
+
+        <!-- Quarter & Market Shock Banner -->
+        <div id="shockBanner" class="rounded-xl border border-amber-500/40 bg-amber-950/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 font-mono text-[11px] font-bold text-amber-300" id="shockQuarterTag">Q1 SHOCK</span>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-bold text-white" id="shockTitle">Loading shock...</p>
+              <p class="text-[11px] text-amber-200/85" id="shockDesc"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" id="autoOptimizeQuarterBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-md shadow-emerald-600/20 transition disabled:opacity-40 disabled:cursor-not-allowed">Auto-Optimize Quarter</button>
+            <button type="button" id="aiHintBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-300 transition">Co-Pilot Hint</button>
+            <button type="button" id="resetRunBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition">Restart Q1</button>
+          </div>
+        </div>
+
+        <!-- Co-Pilot Hint Box (toggleable) -->
+        <div id="aiHintBox" class="hidden rounded-xl border border-sky-500/40 bg-sky-950/30 px-3.5 py-2.5 text-xs text-sky-100 flex items-start justify-between gap-3">
+          <div>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-sky-400 font-bold">COO Co-Pilot Analysis</span>
+            <p id="aiHintText" class="mt-0.5 leading-relaxed"></p>
+          </div>
+          <button type="button" id="closeHintBtn" class="text-slate-400 hover:text-white text-xs shrink-0">✕</button>
+        </div>
+
+        <!-- City Grid & Operational Levers Split -->
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-3">
+
+          <!-- Interactive City Dark-Store Grid -->
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">City Demand &amp; Dark-Store Grid (12×8)</h2>
+                <p class="text-[11px] text-slate-400">Click any cell to toggle a Dark Store (max 6). Each store covers a 2-cell radius.</p>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] font-mono">
+                <span id="storeCountBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-sky-300">Stores: 3/6</span>
+                <span id="coverageBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-emerald-300">Coverage: 0%</span>
+              </div>
+            </div>
+
+            <div id="cityGrid" class="grid gap-1 aspect-[12/8] w-full bg-slate-950 p-1.5 rounded-lg border border-slate-800/90" style="grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));"></div>
+
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 border border-emerald-300 inline-block"></span> Dark Store</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500/25 border border-sky-400/60 inline-block"></span> 10-Min Coverage</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500/40 border border-indigo-400/50 inline-block"></span> High-Demand Hub</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/30 border border-amber-400/50 inline-block"></span> Overlap (Wasted Rent)</span>
+              </div>
+              <span class="font-mono text-[10px] text-slate-500" id="rentPerStoreText">Rent: ₹18L / store / qtr</span>
+            </div>
+          </div>
+
+          <!-- 4 Operational Levers + Run Quarter -->
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 flex flex-col justify-between gap-3">
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Quarter Operating Levers</h2>
+                <span class="font-mono text-[10px] text-slate-400" id="leverQuarterLabel">Planning Q1</span>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-200">Riders per Dark Store</span>
+                  <span id="ridersVal" class="font-mono font-bold text-sky-300">22 riders</span>
+                </div>
+                <input id="ridersSlider" type="range" min="10" max="40" step="2" value="22" class="w-full accent-sky-400 cursor-pointer" />
+                <p class="text-[10px] text-slate-400 mt-0.5">More riders protect 10-min SLA during peaks, but raise fixed fleet burn.</p>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-200">Customer Discount &amp; Promo</span>
+                  <span id="discountVal" class="font-mono font-bold text-amber-300">10%</span>
+                </div>
+                <input id="discountSlider" type="range" min="0" max="25" step="1" value="10" class="w-full accent-amber-400 cursor-pointer" />
+                <p class="text-[10px] text-slate-400 mt-0.5">Drives order growth and retention, but directly erodes contribution margin.</p>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-200">High-Margin Fresh &amp; Private Label</span>
+                  <span id="mixVal" class="font-mono font-bold text-emerald-300">45%</span>
+                </div>
+                <input id="mixSlider" type="range" min="20" max="70" step="5" value="45" class="w-full accent-emerald-400 cursor-pointer" />
+                <p class="text-[10px] text-slate-400 mt-0.5">Lifts gross margin, but >55% increases perishable spoilage cost.</p>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-200">Customer Delivery Fee</span>
+                  <span id="feeVal" class="font-mono font-bold text-indigo-300">₹15</span>
+                </div>
+                <input id="feeSlider" type="range" min="0" max="35" step="5" value="15" class="w-full accent-indigo-400 cursor-pointer" />
+                <p class="text-[10px] text-slate-400 mt-0.5">Offsets rider cost per order; high fees slightly dampen conversion.</p>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 space-y-2">
+              <button type="button" id="runQuarterBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                Execute Quarter 1 →
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="saveSnapshotBtn" class="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition">Save Snapshot</button>
+                <button type="button" data-goto="3" class="py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">Debrief &amp; Compare →</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Quarter History & Trend Chart -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">6-Quarter Performance Trajectory</h2>
+            <span class="text-[11px] text-slate-400 font-mono" id="trajectoryStatus">Live forecast + executed quarters</span>
+          </div>
+          <div class="relative h-52 w-full">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Live Score, KPIs, Auto-Fix Diagnostics & Waterfall -->
+      <aside class="flex flex-col gap-3">
+        <!-- Score Gauge -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+          <div class="flex items-center gap-3">
+            <div class="relative w-16 h-16 shrink-0">
+              <svg viewBox="0 0 64 64" class="w-full h-full -rotate-90">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#1e293b" stroke-width="6" />
+                <circle id="scoreArc" cx="32" cy="32" r="26" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.4s ease, stroke 0.3s ease;" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="overallScore" class="text-lg font-extrabold font-mono text-white leading-none">0</span>
+                <span class="text-[9px] font-mono text-slate-400">/100</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">COO Strategy Score</p>
+              <span id="scoreVerdictBadge" class="inline-block mt-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wide border"></span>
+            </div>
+          </div>
+          <div id="subScoreBars" class="mt-3 space-y-2"></div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+            <p class="text-[10px] text-slate-400 uppercase">Contrib. Margin / Order</p>
+            <p id="kpiMargin" class="font-mono text-base font-bold mt-0.5">₹0</p>
+            <p id="kpiAov" class="font-mono text-[10px] text-slate-400">AOV: ₹460</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+            <p class="text-[10px] text-slate-400 uppercase">Cash Balance</p>
+            <p id="kpiCash" class="font-mono text-base font-bold text-white mt-0.5">₹10.00 Cr</p>
+            <p id="kpiRunway" class="font-mono text-[10px] text-emerald-400">Profitable</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+            <p class="text-[10px] text-slate-400 uppercase">10-Min SLA Rate</p>
+            <p id="kpiSla" class="font-mono text-base font-bold text-sky-300 mt-0.5">90%</p>
+            <p class="font-mono text-[10px] text-slate-400">Target ≥ 88%</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-2.5">
+            <p class="text-[10px] text-slate-400 uppercase">Quarterly Orders</p>
+            <p id="kpiOrders" class="font-mono text-base font-bold text-white mt-0.5">0</p>
+            <p id="kpiChurn" class="font-mono text-[10px] text-slate-400">Churn: 0%</p>
+          </div>
+        </div>
+
+        <!-- Live Diagnostics & Automatic Fixes -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Issues &amp; Automatic Fixes</h2>
+              <span id="issueCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">0</span>
+            </div>
+            <button type="button" id="fixAllBtn" class="hidden px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-[10px] font-semibold text-white transition">Fix All</button>
+          </div>
+          <div id="diagnosticsList" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <!-- Unit Economics Per-Order Waterfall -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Per-Order Economics Breakdown</h2>
+          <div id="unitEconTable" class="space-y-1.5 text-xs font-mono"></div>
+        </div>
+
+        <!-- Quarter Log -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Boardroom Execution Log</h2>
+          <div id="quarterLogList" class="space-y-1.5 max-h-40 overflow-y-auto scrollbar-thin pr-1 text-[11px]"></div>
+        </div>
+      </aside>
+    </div>
+  </details>
+
+  <!-- BAR 3: Debrief, Compare & Export -->
+  <details id="barDebrief" style="scroll-margin-top: 72px;" class="rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden">
+    <summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-900 transition select-none">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+        <span class="text-sm font-bold text-white">Classroom Debrief &amp; Strategy Compare</span>
+        <span id="bar3Summary" class="text-xs font-mono text-slate-400">2+ Saved Runs • Radar &amp; JSON</span>
+      </div>
+      <span class="text-xs font-mono text-sky-300">Click to expand / collapse ▾</span>
+    </summary>
+    <div class="p-4 space-y-4 border-t border-slate-800">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Classroom Debrief &amp; Strategy Compare</h1>
+          <p class="text-sm text-slate-400">Compare two team strategies side-by-side, review automated MBA debrief prompts, or export your run.</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" data-goto="2" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200">← Back to War Room</button>
+          <button type="button" id="saveSnapshotBtn2" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-500 text-white">Save Current Run</button>
+        </div>
+      </div>
+
+      <!-- Saved Runs Gallery -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Saved Team Runs</h2>
+          <span id="savedCountBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0</span>
+        </div>
+        <div id="savedRunsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Compare & Debrief Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-950/90 p-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-sky-400 font-semibold mb-1">Strategy A</label>
+              <select id="compareSelA" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-emerald-400 font-semibold mb-1">Strategy B</label>
+              <select id="compareSelB" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+            </div>
+          </div>
+
+          <div class="relative h-64 w-full">
+            <canvas id="compareRadar"></canvas>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2 pr-2">Metric</th>
+                  <th class="py-2 px-2 text-sky-400">Strategy A</th>
+                  <th class="py-2 px-2 text-emerald-400">Strategy B</th>
+                  <th class="py-2 pl-2 text-right">Delta (B vs A)</th>
+                </tr>
+              </thead>
+              <tbody id="compareTableBody" class="divide-y divide-slate-800/70 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+            <h2 class="text-sm font-semibold text-white mb-1">Classroom Discussion Prompts</h2>
+            <p class="text-[11px] text-slate-400 mb-3">Tailored to your current simulation run for professor-led debrief:</p>
+            <div id="debriefQuestions" class="space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Export / Import Run (JSON)</h2>
+            <p class="text-[11px] text-slate-400 mb-2">Share your team's run with your instructor or load a classmate's strategy.</p>
+            <textarea id="jsonBox" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-500"></textarea>
+            <div class="mt-2 grid grid-cols-2 gap-1.5">
+              <button type="button" id="copyJsonBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200">Copy JSON</button>
+              <button type="button" id="downloadJsonBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200">Download .json</button>
+              <label class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-center cursor-pointer">Open File…<input id="importFileInput" type="file" accept=".json,application/json" class="hidden" /></label>
+              <button type="button" id="loadJsonBtn" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">Load Run</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+  </main>
+
+  <!-- Save Snapshot Modal -->
+  <div id="saveModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h2 class="text-base font-bold text-white mb-1">Save Strategy Snapshot</h2>
+      <p class="text-xs text-slate-400 mb-3">Name your team's run to compare it in Debrief &amp; Compare.</p>
+      <input id="saveNameInput" type="text" placeholder="e.g. Team Alpha - Balanced Margin" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500 mb-4" />
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancelSaveBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Cancel</button>
+        <button type="button" id="confirmSaveBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Save Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg bg-slate-800 border border-emerald-500/40 text-xs text-white shadow-xl"></div>
+
+  <script>
+    (function () {
+      const GRID_W = 12;
+      const GRID_H = 8;
+      const MAX_QUARTERS = 6;
+      const MAX_STORES = 6;
+      const STORAGE_KEY = 'quickcart_war_room_runs_v1';
+
+      const CITIES = {
+        bengaluru: {
+          id: 'bengaluru',
+          name: 'Bengaluru (Koramangala–Indiranagar)',
+          shortName: 'Bengaluru',
+          tag: 'High Density • Monsoon Risk',
+          startCashCr: 10.0,
+          baseAov: 460,
+          rentLakhsPerStore: 18,
+          riderCostPerQtrLakhs: 0.72,
+          demandScale: 1.0,
+          desc: 'Dense tech-worker demand with high AOV, moderate rent, and severe Q2/Q3 rain bottlenecks.',
+        },
+        mumbai: {
+          id: 'mumbai',
+          name: 'Mumbai (South-Central)',
+          shortName: 'Mumbai',
+          tag: 'Ultra-High Rent • Premium AOV',
+          startCashCr: 12.0,
+          baseAov: 540,
+          rentLakhsPerStore: 26,
+          riderCostPerQtrLakhs: 0.80,
+          demandScale: 1.12,
+          desc: 'Massive basket sizes, but steep dark-store real estate punishes overlapping coverage.',
+        },
+        delhi: {
+          id: 'delhi',
+          name: 'Delhi NCR (Gurugram CyberHub)',
+          shortName: 'Delhi NCR',
+          tag: 'High Volume • Discount War',
+          startCashCr: 11.0,
+          baseAov: 490,
+          rentLakhsPerStore: 20,
+          riderCostPerQtrLakhs: 0.70,
+          demandScale: 1.08,
+          desc: 'Fast-growing affluent pockets with fierce competitor discounting and wide delivery zones.',
+        },
+        hyderabad: {
+          id: 'hyderabad',
+          name: 'Hyderabad (HITEC City–Gachibowli)',
+          shortName: 'Hyderabad',
+          tag: 'Balanced Rent • Tech Hub',
+          startCashCr: 9.5,
+          baseAov: 440,
+          rentLakhsPerStore: 15,
+          riderCostPerQtrLakhs: 0.65,
+          demandScale: 0.96,
+          desc: 'Strong tech-corridor demand with reasonable dark-store rents and steady unit economics.',
+        },
+        pune: {
+          id: 'pune',
+          name: 'Pune (Kothrud–Viman Nagar)',
+          shortName: 'Pune',
+          tag: 'Student & IT Mix • Moderate AOV',
+          startCashCr: 8.5,
+          baseAov: 410,
+          rentLakhsPerStore: 13,
+          riderCostPerQtrLakhs: 0.60,
+          demandScale: 0.90,
+          desc: 'Mix of student and IT households; sensitive to high delivery fees but cheap to operate.',
+        },
+        jaipur: {
+          id: 'jaipur',
+          name: 'Jaipur (Tier-2 Growth)',
+          shortName: 'Jaipur',
+          tag: 'Low Rent • Price Sensitive',
+          startCashCr: 7.0,
+          baseAov: 360,
+          rentLakhsPerStore: 10,
+          riderCostPerQtrLakhs: 0.54,
+          demandScale: 0.82,
+          desc: 'Affordable dark stores, but smaller baskets make high discounts and delivery fees risky.',
+        },
+      };
+
+      const ARCHETYPES = {
+        balanced: {
+          id: 'balanced',
+          name: 'Balanced Unit Economics',
+          desc: '3 well-spaced stores, 10% promo, 45% high-margin mix, ₹15 delivery fee.',
+          stores: [[2, 2], [6, 5], [9, 2]],
+          riders: 22,
+          discount: 10,
+          mix: 45,
+          fee: 15,
+        },
+        blitz: {
+          id: 'blitz',
+          name: 'Blitzscale Growth',
+          desc: '5 stores, 22% heavy discounting, ₹0 delivery fee, 32 riders/store. High burn!',
+          stores: [[1, 1], [4, 3], [6, 5], [9, 2], [10, 6]],
+          riders: 32,
+          discount: 22,
+          mix: 30,
+          fee: 0,
+        },
+        lean: {
+          id: 'lean',
+          name: 'Lean Profitability',
+          desc: '2 core hub stores, 4% promo, 60% fresh/private-label mix, ₹25 delivery fee.',
+          stores: [[3, 3], [8, 4]],
+          riders: 18,
+          discount: 4,
+          mix: 60,
+          fee: 25,
+        },
+      };
+
+      const DEMAND_MAP = [
+        [1, 1, 2, 2, 1, 1, 1, 2, 2, 2, 1, 1],
+        [1, 2, 3, 3, 2, 1, 2, 3, 3, 2, 2, 1],
+        [1, 2, 3, 3, 2, 2, 2, 3, 3, 3, 2, 1],
+        [2, 2, 2, 2, 3, 2, 2, 2, 2, 3, 2, 2],
+        [1, 2, 3, 2, 2, 2, 3, 3, 2, 2, 2, 1],
+        [1, 2, 3, 3, 2, 2, 3, 3, 3, 2, 1, 1],
+        [1, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1],
+        [1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1],
+      ];
+
+      const SHOCKS = [
+        {
+          q: 1,
+          title: 'Baseline Launch Quarter',
+          desc: 'Normal weather and steady competition. Establish coverage without over-spending on overlapping rent.',
+          slaPenalty: 0,
+          demandMult: 1.0,
+          cogsShift: 0,
+          churnShift: 0,
+          hint: 'Place 2–3 dark stores on High-Demand Hubs (purple cells) with minimal overlap, and keep Contribution Margin positive.',
+        },
+        {
+          q: 2,
+          title: 'Competitor Flash Sale War',
+          desc: 'A rival drops ₹0 delivery & 20% off! Churn rises +4% if your discount is below 10%.',
+          slaPenalty: 0,
+          demandMult: 1.08,
+          cogsShift: 0,
+          churnShift: 4,
+          hint: 'Avoid matching a 25% discount war blindly—raise high-margin mix to 50%+ to fund a modest 10–12% promo.',
+        },
+        {
+          q: 3,
+          title: 'Severe Monsoon Surge',
+          desc: 'Heavy rains slow traffic: 10-min SLA drops -12% unless you run ≥26 riders/store.',
+          slaPenalty: 12,
+          demandMult: 1.15,
+          cogsShift: 0.01,
+          churnShift: 2,
+          hint: 'Rain boosts order demand (+15%), so bump riders to ≥26/store or charge a ₹20–25 delivery fee to protect SLA and margin.',
+        },
+        {
+          q: 4,
+          title: 'Fresh & Dairy Supplier Crunch',
+          desc: 'Wholesale costs rise +3% COGS on every order. Separately, a fresh/dairy mix above 55% triggers perishable spoilage.',
+          slaPenalty: 0,
+          demandMult: 0.98,
+          cogsShift: 0.03,
+          churnShift: 1,
+          hint: 'The +3% COGS hits every order whatever your mix. Keep fresh/dairy mix at or below 55% to avoid the extra spoilage cost per order.',
+        },
+        {
+          q: 5,
+          title: 'Festive Peak Demand Boom',
+          desc: 'Order volume surges +25%! Under-staffed stores will breach SLAs and lose repeat customers.',
+          slaPenalty: 6,
+          demandMult: 1.25,
+          cogsShift: -0.01,
+          churnShift: 0,
+          hint: 'This is the quarter to capture profitable scale—add a store if needed, keep riders ≥24, and cut unnecessary discounts.',
+        },
+        {
+          q: 6,
+          title: 'Board Profitability Audit',
+          desc: 'Investors demand positive Contribution Margin and ≥88% SLA to unlock Series B.',
+          slaPenalty: 2,
+          demandMult: 1.05,
+          cogsShift: 0,
+          churnShift: 1,
+          hint: 'Focus on positive per-order contribution margin, trim overlapping dark stores, and keep SLA above 88%.',
+        },
+      ];
+
+      function computeQuarterProjection(simState) {
+        const city = CITIES[simState.cityId];
+        const qIdx = Math.min(simState.quarter - 1, SHOCKS.length - 1);
+        const shock = SHOCKS[qIdx];
+        const stores = simState.stores;
+        const numStores = stores.length;
+
+        let totalDemandWeight = 0;
+        let coveredDemandWeight = 0;
+        let overlapCells = 0;
+        const cellCoverCount = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+
+        for (let y = 0; y < GRID_H; y++) {
+          for (let x = 0; x < GRID_W; x++) {
+            const w = DEMAND_MAP[y][x];
+            totalDemandWeight += w;
+            let count = 0;
+            for (const [sx, sy] of stores) {
+              const dist = Math.hypot(x - sx, y - sy);
+              if (dist <= 2.25) count++;
+            }
+            cellCoverCount[y][x] = count;
+            if (count >= 1) coveredDemandWeight += w;
+            if (count >= 2) overlapCells++;
+          }
+        }
+
+        const coveragePct = totalDemandWeight > 0 ? Math.round((coveredDemandWeight / totalDemandWeight) * 100) : 0;
+        const discountBoost = 1 + (simState.discount * 0.022);
+        const feePenalty = 1 - (simState.fee * 0.0045);
+        const baseOrders = coveredDemandWeight * 620 * city.demandScale * shock.demandMult * discountBoost * feePenalty;
+        const orders = Math.max(0, Math.round(baseOrders));
+
+        const ordersPerStore = numStores > 0 ? orders / numStores : 0;
+        const capacityPerStore = simState.riders * 1550;
+        const loadRatio = capacityPerStore > 0 ? ordersPerStore / capacityPerStore : 2;
+        const loadPenalty = Math.max(0, (loadRatio - 0.85) * 38);
+        const riderBonus = Math.min(8, (simState.riders - 18) * 0.45);
+        const stormMitigation = (shock.q === 3 && simState.riders >= 26) ? 10 : 0;
+        const rawSla = 93 + riderBonus - loadPenalty - shock.slaPenalty + stormMitigation;
+        const slaPct = numStores === 0 ? 0 : Math.max(40, Math.min(99, Math.round(rawSla)));
+
+        const discountRetention = simState.discount >= 10 ? -2.5 : (10 - simState.discount) * 0.35;
+        const slaChurn = slaPct < 88 ? (88 - slaPct) * 0.55 : -1.5;
+        const churnPct = Math.max(2, Math.min(35, Number((8 + shock.churnShift + discountRetention + slaChurn).toFixed(1))));
+
+        const aov = Math.round(city.baseAov * (1 + (simState.mix - 40) * 0.003));
+        const grossMarginPct = 0.16 + (simState.mix * 0.0022) - shock.cogsShift;
+        const cogs = Math.round(aov * (1 - grossMarginPct));
+        const spoilagePerOrder = simState.mix > 55 ? Math.round((simState.mix - 55) * 0.9) : 0;
+        const discountCost = Math.round(aov * (simState.discount / 100));
+        const revenuePerOrder = aov + simState.fee;
+
+        const totalRentRs = numStores * city.rentLakhsPerStore * 100000;
+        const totalRiderRs = numStores * simState.riders * city.riderCostPerQtrLakhs * 100000;
+        const rentPerOrder = orders > 0 ? Math.round(totalRentRs / orders) : 0;
+        const riderPerOrder = orders > 0 ? Math.round(totalRiderRs / orders) : 0;
+
+        const contribMarginPerOrder = revenuePerOrder - cogs - spoilagePerOrder - discountCost - riderPerOrder - rentPerOrder;
+        const netQuarterProfitCr = Number((((contribMarginPerOrder * orders) - (numStores === 0 ? 1500000 : 0)) / 10000000).toFixed(2));
+        const projectedCashCr = Number((simState.cashCr + netQuarterProfitCr).toFixed(2));
+
+        let runwayLabel = 'Profitable';
+        if (netQuarterProfitCr < 0) {
+          const monthlyBurn = Math.abs(netQuarterProfitCr) / 3;
+          const months = monthlyBurn > 0 ? Math.round(Math.max(0, projectedCashCr) / monthlyBurn) : 99;
+          runwayLabel = `${months} mo runway`;
+        }
+
+        const profitScore = Math.max(0, Math.min(20, Math.round(((contribMarginPerOrder + 35) / 70) * 20)));
+        const slaScore = Math.max(0, Math.min(20, Math.round(((slaPct - 60) / 36) * 20)));
+        const coverageScore = Math.max(0, Math.min(20, Math.round((coveragePct / 85) * 20) - Math.min(6, Math.floor(overlapCells / 6))));
+        const retentionScore = Math.max(0, Math.min(20, Math.round(((25 - churnPct) / 20) * 20)));
+        const capitalScore = projectedCashCr <= 0 ? 0 : Math.max(0, Math.min(20, Math.round((projectedCashCr / city.startCashCr) * 14 + (netQuarterProfitCr >= 0 ? 6 : 0))));
+        const totalScore = Math.max(0, Math.min(100, profitScore + slaScore + coverageScore + retentionScore + capitalScore));
+
+        // Detect live operational & unit-economics issues for Automatic Fix
+        const issues = [];
+        if (numStores === 0 || coveragePct < 55) {
+          issues.push({
+            id: 'fix_coverage',
+            severity: numStores === 0 ? 'critical' : 'warning',
+            title: numStores === 0 ? 'No Active Dark Stores' : 'Low City Demand Coverage',
+            detail: numStores === 0 ? 'Zero stores placed; orders are 0.' : `Only ${coveragePct}% of city demand is within 10-min reach.`,
+            why: 'Without stores in high-demand hubs, you lose order volume needed to amortize fixed costs.',
+          });
+        }
+        if (overlapCells >= 8) {
+          issues.push({
+            id: 'fix_overlap',
+            severity: 'warning',
+            title: 'Overlapping Dark-Store Rent',
+            detail: `${overlapCells} grid cells are double-covered by nearby stores.`,
+            why: 'Overlapping radii pay duplicate store rent without capturing new customers.',
+          });
+        }
+        if (contribMarginPerOrder < 0) {
+          issues.push({
+            id: 'fix_margin',
+            severity: 'critical',
+            title: 'Negative Contribution Margin',
+            detail: `Losing ₹${Math.abs(contribMarginPerOrder)} on every order delivered.`,
+            why: 'Scaling negative unit economics accelerates cash burn instead of building profit.',
+          });
+        }
+        if (slaPct < 88 && numStores > 0) {
+          issues.push({
+            id: 'fix_sla',
+            severity: slaPct < 80 ? 'critical' : 'warning',
+            title: shock.q === 3 && simState.riders < 26 ? 'Monsoon SLA Breach Risk' : '10-Min SLA Below 88% Target',
+            detail: `Projected SLA is ${slaPct}% (target ≥88%).`,
+            why: 'Late deliveries spike customer churn and fail the board audit.',
+          });
+        }
+        if (spoilagePerOrder > 0) {
+          issues.push({
+            id: 'fix_spoilage',
+            severity: 'warning',
+            title: 'High Perishable Spoilage',
+            detail: `Fresh/private-label mix at ${simState.mix}% adds ₹${spoilagePerOrder}/order in waste.`,
+            why: 'Over-indexing on perishables above 55% erodes gross margin through wastage.',
+          });
+        }
+        if (churnPct > 12) {
+          issues.push({
+            id: 'fix_churn',
+            severity: 'warning',
+            title: 'Elevated Customer Churn',
+            detail: `Quarterly churn is ${churnPct}% (target ≤12%).`,
+            why: 'High churn forces expensive repeat acquisition and shrinks lifetime value.',
+          });
+        }
+
+        return {
+          shock,
+          city,
+          cellCoverCount,
+          coveragePct,
+          overlapCells,
+          orders,
+          slaPct,
+          churnPct,
+          aov,
+          cogs,
+          spoilagePerOrder,
+          discountCost,
+          fee: simState.fee,
+          riderPerOrder,
+          rentPerOrder,
+          contribMarginPerOrder,
+          netQuarterProfitCr,
+          projectedCashCr,
+          runwayLabel,
+          totalScore,
+          issues,
+          subScores: [
+            { label: 'Unit Profitability', score: profitScore, max: 20 },
+            { label: '10-Min SLA Reliability', score: slaScore, max: 20 },
+            { label: 'Network Efficiency', score: coverageScore, max: 20 },
+            { label: 'Customer Retention', score: retentionScore, max: 20 },
+            { label: 'Capital Runway', score: capitalScore, max: 20 },
+          ],
+        };
+      }
+
+      // Optimal store placement helper (greedy maximum demand with minimal overlap)
+      function pickOptimalStores(count = 3) {
+        const chosen = [];
+        for (let k = 0; k < count; k++) {
+          let bestCell = null;
+          let bestScore = -1e9;
+          for (let y = 1; y < GRID_H - 1; y++) {
+            for (let x = 1; x < GRID_W - 1; x++) {
+              if (chosen.some(([sx, sy]) => sx === x && sy === y)) continue;
+              let newDemand = 0;
+              let overlapPenalty = 0;
+              for (let cy = 0; cy < GRID_H; cy++) {
+                for (let cx = 0; cx < GRID_W; cx++) {
+                  const inNew = Math.hypot(cx - x, cy - y) <= 2.25;
+                  if (!inNew) continue;
+                  const already = chosen.some(([sx, sy]) => Math.hypot(cx - sx, cy - sy) <= 2.25);
+                  if (already) overlapPenalty += 2.2;
+                  else newDemand += DEMAND_MAP[cy][cx];
+                }
+              }
+              const s = newDemand - overlapPenalty;
+              if (s > bestScore) {
+                bestScore = s;
+                bestCell = [x, y];
+              }
+            }
+          }
+          if (bestCell) chosen.push(bestCell);
+        }
+        return chosen;
+      }
+
+      // Guaranteed Automatic Fix Engine
+      function applyAutoFix(issueId) {
+        if (state.finished) return;
+        if (issueId === 'fix_coverage') {
+          state.stores = pickOptimalStores(3);
+          showToast('Auto-Fixed: Placed 3 dark stores on top demand hubs');
+        } else if (issueId === 'fix_overlap') {
+          state.stores = pickOptimalStores(Math.min(3, Math.max(2, state.stores.length)));
+          showToast('Auto-Fixed: Repositioned stores to eliminate wasted overlap');
+        } else if (issueId === 'fix_margin') {
+          if (state.stores.length === 0 || state.stores.length > 3) state.stores = pickOptimalStores(3);
+          state.mix = Math.max(50, Math.min(55, state.mix));
+          let guard = 0;
+          while (computeQuarterProjection(state).contribMarginPerOrder < 0 && guard++ < 30) {
+            if (state.discount > 2) state.discount = Math.max(0, state.discount - 3);
+            else if (state.fee < 35) state.fee = Math.min(35, state.fee + 5);
+            else if (state.riders > 16) state.riders = Math.max(16, state.riders - 2);
+            else if (state.stores.length > 2) state.stores = pickOptimalStores(2);
+            else break;
+          }
+          showToast('Auto-Fixed: Rebalanced discounts, fees & store cost for positive margin');
+        } else if (issueId === 'fix_sla') {
+          if (state.stores.length < 3) state.stores = pickOptimalStores(3);
+          while (computeQuarterProjection(state).slaPct < 88 && state.riders < 40) {
+            state.riders = Math.min(40, state.riders + 2);
+          }
+          if (computeQuarterProjection(state).slaPct < 88 && state.stores.length < 4) {
+            state.stores = pickOptimalStores(4);
+          }
+          showToast(`Auto-Fixed: Raised rider fleet to ${state.riders}/store to hit ≥88% SLA`);
+        } else if (issueId === 'fix_spoilage') {
+          state.mix = 55;
+          showToast('Auto-Fixed: Set high-margin mix to 55% to eliminate spoilage waste');
+        } else if (issueId === 'fix_churn') {
+          state.discount = Math.max(state.discount, 10);
+          while (computeQuarterProjection(state).slaPct < 88 && state.riders < 36) {
+            state.riders = Math.min(36, state.riders + 2);
+          }
+          showToast('Auto-Fixed: Tuned promo & SLA capacity to bring churn ≤12%');
+        }
+        renderWarRoom();
+      }
+
+      // Fix All: Auto-Optimize first, then up to 8 passes of per-issue fixes until nothing is flagged.
+      function fixAllIssues() {
+        if (state.finished) return;
+        autoOptimizeQuarter();
+        let lastKey = '';
+        for (let pass = 0; pass < 8; pass++) {
+          const p = computeQuarterProjection(state);
+          if (!p.issues.length) break;
+          const key = JSON.stringify([state.stores, state.riders, state.discount, state.mix, state.fee]);
+          if (key === lastKey) break; // no progress, avoid infinite loop
+          lastKey = key;
+          applyAutoFix(p.issues[0].id);
+        }
+        const left = computeQuarterProjection(state).issues.length;
+        showToast(left === 0 ? 'Fix All complete: 0 issues remaining' : `Fix All finished with ${left} issue(s) left. Adjust manually.`);
+      }
+
+      function autoOptimizeQuarter() {
+        if (state.finished) return;
+        const qIdx = Math.min(state.quarter - 1, SHOCKS.length - 1);
+        const q = SHOCKS[qIdx].q;
+        state.stores = pickOptimalStores(3);
+        state.riders = q === 3 ? 28 : q === 5 ? 26 : 22;
+        state.discount = q === 2 ? 10 : 6;
+        state.mix = q === 4 ? 50 : 55;
+        state.fee = q === 3 ? 25 : 20;
+        // Repair loop: clears every flagged issue in all 6 cities (verified headlessly).
+        // Order matters: SLA first, then margin levers (discount -> fee -> mix up to 55 -> fewer stores), then churn.
+        let guard = 0;
+        while (guard++ < 40) {
+          const p = computeQuarterProjection(state);
+          if (p.issues.length === 0) break;
+          if (p.slaPct < 88 && state.riders < 40) state.riders = Math.min(40, state.riders + 2);
+          else if (p.contribMarginPerOrder < 0 && state.discount > 0) state.discount = Math.max(0, state.discount - 2);
+          else if (p.contribMarginPerOrder < 0 && state.fee < 35) state.fee = Math.min(35, state.fee + 5);
+          else if (p.contribMarginPerOrder < 0 && state.mix < 55) state.mix = Math.min(55, state.mix + 5);
+          else if (p.contribMarginPerOrder < 0 && state.stores.length > 2) state.stores = pickOptimalStores(2);
+          else if (p.spoilagePerOrder > 0) state.mix = 55;
+          else if (p.coveragePct < 55 || p.overlapCells >= 8) state.stores = pickOptimalStores(3);
+          else if (p.churnPct > 12 && state.discount < 12) state.discount += 2;
+          else if (p.churnPct > 12 && state.riders < 40) state.riders = Math.min(40, state.riders + 2);
+          else break;
+        }
+        renderWarRoom();
+        const proj = computeQuarterProjection(state);
+        showToast(`Quarter ${state.quarter} Auto-Optimized (${proj.totalScore}/100)`);
+      }
+
+      // App State
+      let state = {
+        cityId: 'bengaluru',
+        archetypeId: 'balanced',
+        quarter: 1,
+        cashCr: 10.0,
+        stores: JSON.parse(JSON.stringify(ARCHETYPES.balanced.stores)),
+        riders: ARCHETYPES.balanced.riders,
+        discount: ARCHETYPES.balanced.discount,
+        mix: ARCHETYPES.balanced.mix,
+        fee: ARCHETYPES.balanced.fee,
+        history: [],
+        finished: false,
+        savedRuns: [],
+      };
+
+      // Benchmarks below are real engine outputs (Bengaluru, headless replay of 6 quarters, 14 Dec 2026):
+      //  - Blitz: untouched Blitzscale preset, bankrupt in Q5.  - Disciplined: Balanced preset + Auto-Optimize every quarter.
+      // Score = the scorecard of the final quarter played (same as the Save Snapshot button).
+      const BENCHMARK_RUNS = [
+        {
+          id: 'bench_blitz',
+          name: 'Benchmark: Blitzscale Burnout',
+          cityId: 'bengaluru',
+          finalCashCr: 0.00,
+          avgMargin: -136,
+          avgSla: 97,
+          totalOrders: 758569,
+          score: 56,
+          radar: [0, 90, 90, 100, 0],
+        },
+        {
+          id: 'bench_unit',
+          name: 'Benchmark: Disciplined Unit Econ',
+          cityId: 'bengaluru',
+          finalCashCr: 10.34,
+          avgMargin: 8,
+          avgSla: 94,
+          totalOrders: 450884,
+          score: 80,
+          radar: [55, 90, 80, 75, 100],
+        },
+      ];
+
+      function seedBenchmarkRuns() {
+        let userRuns = [];
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) userRuns = parsed.filter((r) => r && typeof r.id === 'string' && !r.id.startsWith('bench_'));
+          }
+        } catch (_) {}
+        // Always refresh the two benchmarks so older cached versions (e.g. the old 48 / 89 seeds) are replaced.
+        state.savedRuns = [...userRuns, ...JSON.parse(JSON.stringify(BENCHMARK_RUNS))];
+        persistRuns();
+      }
+
+      function persistRuns() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedRuns));
+        } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      // View 1 Rendering
+      function renderSetupPage() {
+        const cityEl = document.getElementById('cityCards');
+        cityEl.innerHTML = Object.values(CITIES).map((c) => {
+          const active = c.id === state.cityId;
+          return `
+            <button type="button" data-city="${c.id}" class="text-left rounded-xl border-2 p-4 transition ${
+              active ? 'border-emerald-400 bg-emerald-500/10 text-white' : 'border-slate-800 bg-slate-950/80 text-slate-300 hover:border-slate-700'
+            }">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-white">${c.name}</span>
+              </div>
+              <span class="inline-block mt-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">${c.tag}</span>
+              <p class="text-xs text-slate-400 mt-2">${c.desc}</p>
+              <p class="text-[11px] font-mono text-emerald-300 mt-2">Cash: ₹${c.startCashCr}Cr • AOV: ₹${c.baseAov} • Rent: ₹${c.rentLakhsPerStore}L</p>
+            </button>
+          `;
+        }).join('');
+        cityEl.querySelectorAll('[data-city]').forEach((b) => {
+          b.onclick = () => {
+            state.cityId = b.dataset.city;
+            resetSimulation(false);
+            renderSetupPage();
+          };
+        });
+
+        const archEl = document.getElementById('archetypeCards');
+        archEl.innerHTML = Object.values(ARCHETYPES).map((a) => {
+          const active = a.id === state.archetypeId;
+          return `
+            <button type="button" data-arch="${a.id}" class="text-left rounded-xl border-2 p-4 transition ${
+              active ? 'border-sky-400 bg-sky-500/10 text-white' : 'border-slate-800 bg-slate-950/80 text-slate-300 hover:border-slate-700'
+            }">
+              <p class="text-sm font-bold text-white">${a.name}</p>
+              <p class="text-xs text-slate-400 mt-1.5">${a.desc}</p>
+            </button>
+          `;
+        }).join('');
+        archEl.querySelectorAll('[data-arch]').forEach((b) => {
+          b.onclick = () => {
+            state.archetypeId = b.dataset.arch;
+            resetSimulation(false);
+            renderSetupPage();
+          };
+        });
+      }
+
+      function resetSimulation(toast = true) {
+        const city = CITIES[state.cityId];
+        const arch = ARCHETYPES[state.archetypeId];
+        state.quarter = 1;
+        state.cashCr = city.startCashCr;
+        state.stores = JSON.parse(JSON.stringify(arch.stores));
+        state.riders = arch.riders;
+        state.discount = arch.discount;
+        state.mix = arch.mix;
+        state.fee = arch.fee;
+        state.history = [];
+        state.finished = false;
+        if (toast) showToast('Simulation reset to Quarter 1');
+        renderWarRoom();
+      }
+
+      // View 2 Rendering
+      let trendChartInstance = null;
+      function renderWarRoom() {
+        const proj = computeQuarterProjection(state);
+
+        const citySel = document.getElementById('headerCitySelect');
+        if (citySel.options.length === 0) {
+          Object.values(CITIES).forEach((c) => citySel.add(new Option(c.shortName, c.id)));
+          citySel.onchange = () => {
+            state.cityId = citySel.value;
+            resetSimulation(false);
+            showToast(`Switched market to ${CITIES[state.cityId].name}`);
+          };
+        }
+        citySel.value = state.cityId;
+        document.getElementById('headerQuarterBadge').textContent = state.finished ? 'Completed (6/6)' : `Q${state.quarter} / ${MAX_QUARTERS}`;
+        document.getElementById('bar1Summary').textContent = `${proj.city.shortName} • ${ARCHETYPES[state.archetypeId].name}`;
+        document.getElementById('bar2Summary').textContent = `${state.finished ? 'Completed (6/6)' : `Q${state.quarter} / ${MAX_QUARTERS}`} • Score: ${proj.totalScore}/100 • Margin: ${proj.contribMarginPerOrder >= 0 ? '+' : ''}₹${proj.contribMarginPerOrder}`;
+        document.getElementById('bar3Summary').textContent = `${state.savedRuns.length} Saved Runs • Radar & JSON`;
+        document.getElementById('headerCashBadge').textContent = `Cash: ₹${state.cashCr.toFixed(2)} Cr`;
+        document.getElementById('headerCashBadge').className = `font-mono text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 ${
+          state.cashCr > 2 ? 'text-emerald-300' : 'text-rose-400'
+        }`;
+
+        document.getElementById('shockQuarterTag').textContent = state.finished ? 'FINAL AUDIT' : `Q${proj.shock.q} SHOCK`;
+        document.getElementById('shockTitle').textContent = state.finished
+          ? (state.cashCr > 0 ? '6-Quarter Simulation Complete — Ready for Boardroom Debrief' : 'Bankruptcy: Cash Runway Exhausted')
+          : proj.shock.title;
+        document.getElementById('shockDesc').textContent = state.finished
+          ? 'Save your strategy snapshot and open Debrief & Compare to review against benchmark teams.'
+          : proj.shock.desc;
+        document.getElementById('aiHintText').textContent = proj.shock.hint;
+        document.getElementById('autoOptimizeQuarterBtn').disabled = state.finished;
+
+        const gridEl = document.getElementById('cityGrid');
+        gridEl.innerHTML = '';
+        for (let y = 0; y < GRID_H; y++) {
+          for (let x = 0; x < GRID_W; x++) {
+            const demand = DEMAND_MAP[y][x];
+            const isStore = state.stores.some(([sx, sy]) => sx === x && sy === y);
+            const coverCount = proj.cellCoverCount[y][x];
+
+            let cls = 'bg-slate-900/80 border-slate-800/80';
+            if (isStore) {
+              cls = 'bg-emerald-600 border-emerald-300 shadow-lg shadow-emerald-500/30';
+            } else if (coverCount >= 2) {
+              cls = 'bg-amber-500/25 border-amber-400/50';
+            } else if (coverCount === 1) {
+              cls = demand === 3 ? 'bg-sky-500/30 border-sky-400/70' : 'bg-sky-500/15 border-sky-500/40';
+            } else if (demand === 3) {
+              cls = 'bg-indigo-500/30 border-indigo-400/40';
+            } else if (demand === 2) {
+              cls = 'bg-slate-800/70 border-slate-700/60';
+            }
+
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = `grid-cell rounded border ${cls} flex items-center justify-center relative cursor-pointer`;
+            cell.title = isStore ? 'Click to remove Dark Store' : `Demand Tier ${demand} — Click to place Dark Store`;
+            if (isStore) {
+              cell.innerHTML = '<span class="text-[10px] sm:text-xs font-extrabold text-white">DS</span>';
+            } else if (demand === 3) {
+              cell.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-indigo-300/70"></span>';
+            }
+            cell.onclick = () => {
+              if (state.finished) return;
+              const idx = state.stores.findIndex(([sx, sy]) => sx === x && sy === y);
+              if (idx >= 0) {
+                state.stores.splice(idx, 1);
+              } else {
+                if (state.stores.length >= MAX_STORES) {
+                  showToast(`Maximum ${MAX_STORES} dark stores allowed`);
+                  return;
+                }
+                state.stores.push([x, y]);
+              }
+              renderWarRoom();
+            };
+            gridEl.appendChild(cell);
+          }
+        }
+
+        document.getElementById('storeCountBadge').textContent = `Stores: ${state.stores.length}/${MAX_STORES}`;
+        document.getElementById('coverageBadge').textContent = `Coverage: ${proj.coveragePct}%`;
+        document.getElementById('rentPerStoreText').textContent = `Rent: ₹${proj.city.rentLakhsPerStore}L / store / qtr`;
+
+        document.getElementById('ridersSlider').value = state.riders;
+        document.getElementById('ridersVal').textContent = `${state.riders} riders`;
+        document.getElementById('discountSlider').value = state.discount;
+        document.getElementById('discountVal').textContent = `${state.discount}%`;
+        document.getElementById('mixSlider').value = state.mix;
+        document.getElementById('mixVal').textContent = `${state.mix}%`;
+        document.getElementById('feeSlider').value = state.fee;
+        document.getElementById('feeVal').textContent = `₹${state.fee}`;
+
+        document.getElementById('leverQuarterLabel').textContent = state.finished ? 'Run Complete' : `Planning Q${state.quarter}`;
+        const runBtn = document.getElementById('runQuarterBtn');
+        runBtn.disabled = state.finished;
+        runBtn.textContent = state.finished ? 'Simulation Complete (View Debrief)' : `Execute Quarter ${state.quarter} →`;
+
+        document.getElementById('overallScore').textContent = proj.totalScore;
+        const circ = 163.36;
+        const arc = document.getElementById('scoreArc');
+        arc.style.strokeDashoffset = (circ * (1 - proj.totalScore / 100)).toFixed(2);
+        arc.style.stroke = proj.totalScore >= 75 ? '#10b981' : proj.totalScore >= 55 ? '#f59e0b' : '#ef4444';
+
+        const verdict = document.getElementById('scoreVerdictBadge');
+        if (proj.totalScore >= 75) {
+          verdict.textContent = 'Series-B Ready';
+          verdict.className = 'inline-block mt-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wide border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+        } else if (proj.totalScore >= 55) {
+          verdict.textContent = 'Fragile Economics';
+          verdict.className = 'inline-block mt-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wide border bg-amber-500/15 text-amber-300 border-amber-500/40';
+        } else {
+          verdict.textContent = 'Unsustainable Burn';
+          verdict.className = 'inline-block mt-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wide border bg-rose-500/15 text-rose-300 border-rose-500/40';
+        }
+
+        document.getElementById('subScoreBars').innerHTML = proj.subScores.map((s) => {
+          const pct = Math.round((s.score / s.max) * 100);
+          const color = pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500';
+          return `
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-300">${s.label}</span>
+                <span class="font-mono text-slate-200">${s.score}/${s.max}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full ${color} rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const mEl = document.getElementById('kpiMargin');
+        mEl.textContent = `${proj.contribMarginPerOrder >= 0 ? '+' : ''}₹${proj.contribMarginPerOrder}`;
+        mEl.className = `font-mono text-base font-bold mt-0.5 ${proj.contribMarginPerOrder >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('kpiAov').textContent = `AOV: ₹${proj.aov}`;
+
+        document.getElementById('kpiCash').textContent = `₹${proj.projectedCashCr.toFixed(2)} Cr`;
+        const rEl = document.getElementById('kpiRunway');
+        rEl.textContent = proj.runwayLabel;
+        rEl.className = `font-mono text-[10px] ${proj.netQuarterProfitCr >= 0 ? 'text-emerald-400' : 'text-amber-400'}`;
+
+        const sEl = document.getElementById('kpiSla');
+        sEl.textContent = `${proj.slaPct}%`;
+        sEl.className = `font-mono text-base font-bold mt-0.5 ${proj.slaPct >= 88 ? 'text-sky-300' : 'text-rose-400'}`;
+
+        document.getElementById('kpiOrders').textContent = proj.orders.toLocaleString('en-IN');
+        document.getElementById('kpiChurn').textContent = `Churn: ${proj.churnPct}%`;
+
+        // Render Live Issues & Automatic Fixes
+        const issueBadge = document.getElementById('issueCountBadge');
+        issueBadge.textContent = proj.issues.length;
+        const fixAllBtn = document.getElementById('fixAllBtn');
+        fixAllBtn.classList.toggle('hidden', proj.issues.length === 0 || state.finished);
+        fixAllBtn.onclick = fixAllIssues;
+        issueBadge.className = `text-[10px] font-mono px-1.5 py-0.5 rounded ${
+          proj.issues.length === 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+        }`;
+
+        const diagEl = document.getElementById('diagnosticsList');
+        if (proj.issues.length === 0) {
+          diagEl.innerHTML = `
+            <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200">
+              All unit-economics and SLA guardrails are healthy for Q${state.quarter}.
+            </div>
+          `;
+        } else {
+          diagEl.innerHTML = proj.issues.map((iss) => {
+            const isCrit = iss.severity === 'critical';
+            return `
+              <div class="p-2.5 rounded-lg border ${isCrit ? 'bg-rose-950/35 border-rose-500/40' : 'bg-amber-950/30 border-amber-500/40'}">
+                <div class="flex items-center justify-between gap-1 mb-0.5">
+                  <p class="text-xs font-semibold text-white">${iss.title}</p>
+                  <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded ${isCrit ? 'bg-rose-500/20 text-rose-200' : 'bg-amber-500/20 text-amber-200'}">${iss.severity}</span>
+                </div>
+                <p class="text-[11px] text-slate-300">${iss.detail}</p>
+                <p class="text-[10px] text-sky-200/90 mt-1"><b>Why:</b> ${iss.why}</p>
+                <button type="button" data-autofix="${iss.id}" ${state.finished ? 'disabled' : ''} class="mt-2 w-full py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-[11px] font-semibold text-white transition disabled:opacity-40">Fix Automatically</button>
+              </div>
+            `;
+          }).join('');
+          diagEl.querySelectorAll('[data-autofix]').forEach((btn) => {
+            btn.onclick = () => applyAutoFix(btn.dataset.autofix);
+          });
+        }
+
+        const rows = [
+          { label: 'Basket Value (AOV)', val: `+₹${proj.aov}`, cls: 'text-slate-200' },
+          { label: 'Delivery Fee Charged', val: `+₹${proj.fee}`, cls: 'text-emerald-300' },
+          { label: 'Inventory COGS', val: `-₹${proj.cogs}`, cls: 'text-slate-400' },
+          { label: 'Perishable Spoilage', val: `-₹${proj.spoilagePerOrder}`, cls: proj.spoilagePerOrder > 0 ? 'text-amber-400' : 'text-slate-500' },
+          { label: 'Promo & Discounts', val: `-₹${proj.discountCost}`, cls: 'text-amber-300' },
+          { label: 'Rider Delivery Cost', val: `-₹${proj.riderPerOrder}`, cls: 'text-slate-300' },
+          { label: 'Dark-Store Fixed Rent', val: `-₹${proj.rentPerOrder}`, cls: 'text-slate-300' },
+        ];
+        document.getElementById('unitEconTable').innerHTML = rows.map((r) => `
+          <div class="flex justify-between py-0.5 border-b border-slate-800/60">
+            <span class="font-sans text-slate-400">${r.label}</span>
+            <span class="${r.cls}">${r.val}</span>
+          </div>
+        `).join('') + `
+          <div class="flex justify-between pt-1.5 font-bold">
+            <span class="font-sans text-white">Net Contribution Margin</span>
+            <span class="${proj.contribMarginPerOrder >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${proj.contribMarginPerOrder >= 0 ? '+' : ''}₹${proj.contribMarginPerOrder}/order</span>
+          </div>
+        `;
+
+        const logEl = document.getElementById('quarterLogList');
+        if (state.history.length === 0) {
+          logEl.innerHTML = '<p class="text-slate-500">No quarters executed yet. Adjust levers and click Execute Quarter 1.</p>';
+        } else {
+          logEl.innerHTML = state.history.slice().reverse().map((h) => `
+            <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-mono font-bold text-sky-300">Q${h.q}</span>
+                <span class="text-slate-300 ml-1">${h.orders.toLocaleString('en-IN')} ord • ${h.slaPct}% SLA</span>
+              </div>
+              <span class="font-mono font-bold ${h.margin >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${h.margin >= 0 ? '+' : ''}₹${h.margin}</span>
+            </div>
+          `).join('');
+        }
+
+        const labels = ['Start', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'];
+        const cashSeries = [proj.city.startCashCr];
+        const marginSeries = [null];
+        state.history.forEach((h) => {
+          cashSeries.push(h.cashAfterCr);
+          marginSeries.push(h.margin);
+        });
+        if (!state.finished) {
+          cashSeries.push(proj.projectedCashCr);
+          marginSeries.push(proj.contribMarginPerOrder);
+        }
+
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        if (trendChartInstance) trendChartInstance.destroy();
+        trendChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Cash Balance (₹ Cr)',
+                data: cashSeries,
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                yAxisID: 'y',
+                tension: 0.3,
+                fill: true,
+              },
+              {
+                label: 'Contrib. Margin (₹/order)',
+                data: marginSeries,
+                borderColor: '#10b981',
+                backgroundColor: '#10b981',
+                yAxisID: 'y1',
+                tension: 0.3,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+              y: { position: 'left', ticks: { color: '#38bdf8' }, grid: { color: '#1e293b' }, title: { display: true, text: 'Cash (₹ Cr)', color: '#38bdf8', font: { size: 10 } } },
+              y1: { position: 'right', ticks: { color: '#10b981' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Margin (₹)', color: '#10b981', font: { size: 10 } } },
+            },
+            plugins: { legend: { labels: { color: '#e2e8f0', font: { size: 11 } } } },
+          },
+        });
+      }
+
+      document.getElementById('runQuarterBtn').onclick = () => {
+        if (state.finished) return;
+        const proj = computeQuarterProjection(state);
+        state.cashCr = proj.projectedCashCr;
+        state.history.push({
+          q: state.quarter,
+          orders: proj.orders,
+          slaPct: proj.slaPct,
+          churnPct: proj.churnPct,
+          margin: proj.contribMarginPerOrder,
+          profitCr: proj.netQuarterProfitCr,
+          cashAfterCr: proj.projectedCashCr,
+          score: proj.totalScore,
+          radar: proj.subScores.map((s) => Math.round((s.score / s.max) * 100)),
+        });
+
+        if (state.cashCr <= 0) {
+          state.cashCr = 0;
+          state.finished = true;
+          showToast('Cash exhausted! Review your unit economics in Debrief & Compare.');
+        } else if (state.quarter >= MAX_QUARTERS) {
+          state.finished = true;
+          showToast(`6 Quarters Complete! Final Score: ${proj.totalScore}/100`);
+        } else {
+          state.quarter++;
+          showToast(`Q${state.quarter - 1} executed: ${proj.netQuarterProfitCr >= 0 ? '+' : ''}₹${proj.netQuarterProfitCr} Cr`);
+        }
+        renderWarRoom();
+      };
+
+      document.getElementById('autoOptimizeQuarterBtn').onclick = autoOptimizeQuarter;
+      document.getElementById('ridersSlider').oninput = (e) => { state.riders = Number(e.target.value); renderWarRoom(); };
+      document.getElementById('discountSlider').oninput = (e) => { state.discount = Number(e.target.value); renderWarRoom(); };
+      document.getElementById('mixSlider').oninput = (e) => { state.mix = Number(e.target.value); renderWarRoom(); };
+      document.getElementById('feeSlider').oninput = (e) => { state.fee = Number(e.target.value); renderWarRoom(); };
+
+      document.getElementById('aiHintBtn').onclick = () => document.getElementById('aiHintBox').classList.toggle('hidden');
+      document.getElementById('closeHintBtn').onclick = () => document.getElementById('aiHintBox').classList.add('hidden');
+      document.getElementById('resetRunBtn').onclick = () => resetSimulation(true);
+
+      function openSaveModal() {
+        document.getElementById('saveNameInput').value = `Team Run (${CITIES[state.cityId].shortName} Q${state.history.length || 1})`;
+        document.getElementById('saveModal').classList.remove('hidden');
+      }
+      document.getElementById('saveSnapshotBtn').onclick = openSaveModal;
+      document.getElementById('saveSnapshotBtn2').onclick = openSaveModal;
+      document.getElementById('cancelSaveBtn').onclick = () => document.getElementById('saveModal').classList.add('hidden');
+      document.getElementById('confirmSaveBtn').onclick = () => {
+        const name = document.getElementById('saveNameInput').value.trim() || 'Team Strategy';
+        const proj = computeQuarterProjection(state);
+        const avgMargin = state.history.length > 0
+          ? Math.round(state.history.reduce((a, b) => a + b.margin, 0) / state.history.length)
+          : proj.contribMarginPerOrder;
+        const avgSla = state.history.length > 0
+          ? Math.round(state.history.reduce((a, b) => a + b.slaPct, 0) / state.history.length)
+          : proj.slaPct;
+        const totalOrders = state.history.length > 0
+          ? state.history.reduce((a, b) => a + b.orders, 0)
+          : proj.orders;
+
+        state.savedRuns.unshift({
+          id: `run_${Date.now().toString(36)}`,
+          name,
+          cityId: state.cityId,
+          finalCashCr: state.cashCr,
+          avgMargin,
+          avgSla,
+          totalOrders,
+          score: proj.totalScore,
+          radar: proj.subScores.map((s) => Math.round((s.score / s.max) * 100)),
+          rawSnapshot: {
+            cityId: state.cityId,
+            archetypeId: state.archetypeId,
+            quarter: state.quarter,
+            cashCr: state.cashCr,
+            stores: state.stores,
+            riders: state.riders,
+            discount: state.discount,
+            mix: state.mix,
+            fee: state.fee,
+            history: state.history,
+            finished: state.finished,
+          },
+        });
+        persistRuns();
+        document.getElementById('saveModal').classList.add('hidden');
+        renderComparePage();
+        showToast(`Saved "${name}"`);
+      };
+
+      // View 3: Compare & Debrief
+      let compareRadarChart = null;
+      function renderComparePage() {
+        document.getElementById('savedCountBadge').textContent = state.savedRuns.length;
+        const grid = document.getElementById('savedRunsGrid');
+        grid.innerHTML = state.savedRuns.map((r) => {
+          const badgeCls = r.score >= 75 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : r.score >= 55 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+          return `
+            <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-sm font-semibold text-white truncate">${r.name}</p>
+                  <span class="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border ${badgeCls}">${r.score}</span>
+                </div>
+                <p class="text-[11px] font-mono text-slate-400 mt-1">${r.cityId.toUpperCase()} • Cash ₹${r.finalCashCr.toFixed(2)}Cr • Margin ₹${r.avgMargin}/ord</p>
+              </div>
+              <div class="flex gap-1.5">
+                ${r.rawSnapshot ? `<button type="button" data-load-run="${r.id}" class="flex-1 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[11px] font-semibold text-white">Load</button>` : ''}
+                <button type="button" data-del-run="${r.id}" class="px-2.5 py-1 rounded bg-rose-600/15 hover:bg-rose-600/30 border border-rose-500/40 text-[11px] text-rose-300">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-load-run]').forEach((b) => {
+          b.onclick = () => {
+            const item = state.savedRuns.find((x) => x.id === b.dataset.loadRun);
+            if (!item || !item.rawSnapshot) return;
+            Object.assign(state, JSON.parse(JSON.stringify(item.rawSnapshot)));
+            showPage(2);
+            showToast(`Loaded "${item.name}"`);
+          };
+        });
+        grid.querySelectorAll('[data-del-run]').forEach((b) => {
+          b.onclick = () => {
+            if (state.savedRuns.length <= 2) {
+              showToast('Keep at least 2 runs for comparison');
+              return;
+            }
+            state.savedRuns = state.savedRuns.filter((x) => x.id !== b.dataset.delRun);
+            persistRuns();
+            renderComparePage();
+          };
+        });
+
+        const selA = document.getElementById('compareSelA');
+        const selB = document.getElementById('compareSelB');
+        const prevA = selA.value;
+        const prevB = selB.value;
+        selA.innerHTML = '';
+        selB.innerHTML = '';
+        state.savedRuns.forEach((r) => {
+          selA.add(new Option(r.name, r.id));
+          selB.add(new Option(r.name, r.id));
+        });
+        if (state.savedRuns.length > 1) selB.selectedIndex = 1;
+        if (state.savedRuns.some((r) => r.id === prevA)) selA.value = prevA;
+        if (state.savedRuns.some((r) => r.id === prevB)) selB.value = prevB;
+
+        updateCompareVisuals();
+        renderDebriefQuestions();
+        document.getElementById('jsonBox').value = JSON.stringify({
+          cityId: state.cityId,
+          archetypeId: state.archetypeId,
+          quarter: state.quarter,
+          cashCr: state.cashCr,
+          stores: state.stores,
+          riders: state.riders,
+          discount: state.discount,
+          mix: state.mix,
+          fee: state.fee,
+          history: state.history,
+          finished: state.finished,
+        }, null, 2);
+      }
+
+      function updateCompareVisuals() {
+        const runA = state.savedRuns.find((r) => r.id === document.getElementById('compareSelA').value) || state.savedRuns[0];
+        const runB = state.savedRuns.find((r) => r.id === document.getElementById('compareSelB').value) || state.savedRuns[1] || state.savedRuns[0];
+        if (!runA || !runB) return;
+
+        const fmtDelta = (val, unit = '', decimals = 0) => {
+          const d = Number(val.toFixed(decimals));
+          if (d === 0) return `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">0${unit}</span>`;
+          const sign = d > 0 ? '+' : '';
+          return `<span class="px-1.5 py-0.5 rounded ${d > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${sign}${d.toFixed(decimals)}${unit}</span>`;
+        };
+
+        const rows = [
+          { label: 'COO Strategy Score', a: `${runA.score}/100`, b: `${runB.score}/100`, d: fmtDelta(runB.score - runA.score, ' pts') },
+          { label: 'Ending Cash', a: `₹${runA.finalCashCr.toFixed(2)} Cr`, b: `₹${runB.finalCashCr.toFixed(2)} Cr`, d: fmtDelta(runB.finalCashCr - runA.finalCashCr, ' Cr', 2) },
+          { label: 'Avg Contrib. Margin', a: `₹${runA.avgMargin}/ord`, b: `₹${runB.avgMargin}/ord`, d: fmtDelta(runB.avgMargin - runA.avgMargin, ' ₹') },
+          { label: 'Avg 10-Min SLA', a: `${runA.avgSla}%`, b: `${runB.avgSla}%`, d: fmtDelta(runB.avgSla - runA.avgSla, '%') },
+          { label: 'Total Orders', a: runA.totalOrders.toLocaleString('en-IN'), b: runB.totalOrders.toLocaleString('en-IN'), d: fmtDelta(runB.totalOrders - runA.totalOrders) },
+        ];
+        document.getElementById('compareTableBody').innerHTML = rows.map((r) => `
+          <tr>
+            <td class="py-2 pr-2 font-sans text-slate-300">${r.label}</td>
+            <td class="py-2 px-2 text-slate-200">${r.a}</td>
+            <td class="py-2 px-2 text-slate-200">${r.b}</td>
+            <td class="py-2 pl-2 text-right">${r.d}</td>
+          </tr>
+        `).join('');
+
+        const ctx = document.getElementById('compareRadar').getContext('2d');
+        if (compareRadarChart) compareRadarChart.destroy();
+        compareRadarChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: ['Profitability', '10-Min SLA', 'Network Eff.', 'Retention', 'Capital Runway'],
+            datasets: [
+              { label: runA.name, data: runA.radar, borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.2)', pointBackgroundColor: '#38bdf8' },
+              { label: runB.name, data: runB.radar, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.2)', pointBackgroundColor: '#10b981' },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: { min: 0, max: 100, ticks: { stepSize: 25, color: '#94a3b8', backdropColor: 'transparent' }, grid: { color: '#1e293b' }, angleLines: { color: '#334155' }, pointLabels: { color: '#e2e8f0', font: { size: 11 } } },
+            },
+            plugins: { legend: { labels: { color: '#e2e8f0' } } },
+          },
+        });
+      }
+
+      function renderDebriefQuestions() {
+        const proj = computeQuarterProjection(state);
+        const questions = [
+          {
+            tag: 'Unit Economics',
+            q: `Your current Contribution Margin is ₹${proj.contribMarginPerOrder}/order. At what discount % did customer acquisition stop paying back within 1 quarter?`,
+          },
+          {
+            tag: 'Network Design',
+            q: `You currently have ${proj.overlapCells} overlapping grid cells. How does overlapping dark-store rent affect fixed cost per order when demand plateaus?`,
+          },
+          {
+            tag: 'Capacity vs. SLA',
+            q: 'During the Q3 Monsoon Surge, was it cheaper to absorb SLA churn or fund extra riders via a ₹20–25 delivery fee?',
+          },
+          {
+            tag: 'Capital Allocation',
+            q: 'Compare Blitzscale Burnout vs. Disciplined Unit Economics in the radar chart: when does "growth at all costs" destroy enterprise value?',
+          },
+        ];
+        document.getElementById('debriefQuestions').innerHTML = questions.map((item) => `
+          <div class="p-2.5 rounded-lg bg-slate-900/70 border border-slate-800">
+            <span class="font-mono text-[10px] uppercase text-sky-400 font-bold">${item.tag}</span>
+            <p class="text-slate-200 mt-0.5 leading-snug">${item.q}</p>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('compareSelA').onchange = updateCompareVisuals;
+      document.getElementById('compareSelB').onchange = updateCompareVisuals;
+
+      document.getElementById('copyJsonBtn').onclick = () => {
+        const ta = document.getElementById('jsonBox');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand('copy'); });
+        } else {
+          ta.select();
+          document.execCommand('copy');
+        }
+        showToast('Run JSON copied to clipboard');
+      };
+      document.getElementById('downloadJsonBtn').onclick = () => {
+        const blob = new Blob([document.getElementById('jsonBox').value], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quickcart-${state.cityId}-q${state.quarter}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+      document.getElementById('importFileInput').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { document.getElementById('jsonBox').value = r.result; showToast('File loaded—click Load Run to apply.'); };
+        r.readAsText(f);
+      };
+      document.getElementById('loadJsonBtn').onclick = () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('jsonBox').value);
+          if (!parsed || !Array.isArray(parsed.stores)) throw new Error('Invalid QuickCart JSON');
+          Object.assign(state, {
+            cityId: CITIES[parsed.cityId] ? parsed.cityId : 'bengaluru',
+            archetypeId: parsed.archetypeId || 'balanced',
+            quarter: Number(parsed.quarter) || 1,
+            cashCr: Number(parsed.cashCr) || 10,
+            stores: parsed.stores,
+            riders: Number(parsed.riders) || 22,
+            discount: Number(parsed.discount) || 10,
+            mix: Number(parsed.mix) || 45,
+            fee: Number(parsed.fee) || 15,
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            finished: Boolean(parsed.finished),
+          });
+          showPage(2);
+          showToast('Loaded run onto War Room');
+        } catch (err) {
+          showToast('Invalid JSON: ' + err.message);
+        }
+      };
+
+      // Three-Bar Navigation & Sync
+      const BAR_IDS = { 1: 'barSetup', 2: 'barWarRoom', 3: 'barDebrief' };
+      function showPage(n, shouldScroll = true) {
+        const el = document.getElementById(BAR_IDS[n]);
+        if (el) {
+          el.open = true;
+          if (shouldScroll) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        document.querySelectorAll('[data-jump]').forEach((b) => {
+          b.classList.toggle('is-active', Number(b.dataset.jump) === n);
+        });
+        if (n === 1) renderSetupPage();
+        if (n === 2) renderWarRoom();
+        if (n === 3) renderComparePage();
+      }
+      const menuBtn = document.getElementById('menuToggleBtn');
+      const navDrop = document.getElementById('navDropdown');
+      const closeMenu = () => {
+        navDrop.classList.add('hidden');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      };
+      menuBtn.onclick = (e) => {
+        e.stopPropagation();
+        const open = navDrop.classList.toggle('hidden');
+        menuBtn.setAttribute('aria-expanded', String(!open));
+      };
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#menuWrap')) closeMenu();
+      });
+      document.querySelectorAll('[data-goto],[data-jump]').forEach((b) => {
+        b.onclick = () => {
+          closeMenu();
+          showPage(Number(b.dataset.goto || b.dataset.jump), true);
+        };
+      });
+      document.getElementById('barSetup').addEventListener('toggle', (e) => { if (e.target.open) renderSetupPage(); });
+      document.getElementById('barWarRoom').addEventListener('toggle', (e) => { if (e.target.open) renderWarRoom(); });
+      document.getElementById('barDebrief').addEventListener('toggle', (e) => { if (e.target.open) renderComparePage(); });
+
+      // Boot directly into War Room
+      seedBenchmarkRuns();
+      renderSetupPage();
+      renderWarRoom();
+      showPage(2, false);
+    })();
+  </script>
+</body>
+</html>
