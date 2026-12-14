@@ -233,7 +233,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div>
                 <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">City Demand &amp; Dark-Store Grid (12×8)</h2>
-                <p class="text-[11px] text-slate-400">Click any cell to toggle a Dark Store (max 6). Each store covers a 2-cell radius.</p>
+                <p class="text-[11px] text-slate-400">Click any cell to toggle a Dark Store (max 6). Each store covers a ≈2.25-cell radius.</p>
               </div>
               <div class="flex items-center gap-2 text-[11px] font-mono">
                 <span id="storeCountBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-sky-300">Stores: 3/6</span>
@@ -643,7 +643,7 @@
         {
           q: 2,
           title: 'Competitor Flash Sale War',
-          desc: 'A rival drops ₹0 delivery & 20% off! Churn rises +4% if your discount is below 10%.',
+          desc: 'A rival drops ₹0 delivery & 20% off! Churn rises +4 pts, and a promo below 10% pushes it higher (about 14% at a 0% promo vs 8% at 10%+).',
           slaPenalty: 0,
           demandMult: 1.08,
           cogsShift: 0,
@@ -653,7 +653,7 @@
         {
           q: 3,
           title: 'Severe Monsoon Surge',
-          desc: 'Heavy rains slow traffic: 10-min SLA drops -12% unless you run ≥26 riders/store.',
+          desc: 'Heavy rains slow traffic: 10-min SLA takes a 12-pt hit, but running ≥26 riders/store recovers 10 pts of it.',
           slaPenalty: 12,
           demandMult: 1.15,
           cogsShift: 0.01,
@@ -673,12 +673,12 @@
         {
           q: 5,
           title: 'Festive Peak Demand Boom',
-          desc: 'Order volume surges +25%! Under-staffed stores will breach SLAs and lose repeat customers.',
+          desc: 'Order volume surges +25%! Under-staffed stores breach the 88% SLA target and lose repeat customers (with 3 stores, plan ~28 riders/store).',
           slaPenalty: 6,
           demandMult: 1.25,
           cogsShift: -0.01,
           churnShift: 0,
-          hint: 'This is the quarter to capture profitable scale—add a store if needed, keep riders ≥24, and cut unnecessary discounts.',
+          hint: 'This is the quarter to capture profitable scale—add a store if needed, plan ~28 riders/store (24 is not enough for 3 stores), and cut unnecessary discounts.',
         },
         {
           q: 6,
@@ -996,7 +996,7 @@
         savedRuns: [],
       };
 
-      // Benchmarks below are real engine outputs (Bengaluru, headless replay of 6 quarters, 14 Dec 2026):
+      // Benchmarks below are real engine outputs (Bengaluru, headless replay of up to 6 quarters, 14 Dec 2026):
       //  - Blitz: untouched Blitzscale preset, bankrupt in Q5.  - Disciplined: Balanced preset + Auto-Optimize every quarter.
       // Score = the scorecard of the final quarter played (same as the Save Snapshot button).
       const BENCHMARK_RUNS = [
@@ -1667,16 +1667,20 @@
         try {
           const parsed = JSON.parse(document.getElementById('jsonBox').value);
           if (!parsed || !Array.isArray(parsed.stores)) throw new Error('Invalid QuickCart JSON');
+          const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+          const cleanStores = parsed.stores
+            .filter((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[0] < GRID_W && p[1] >= 0 && p[1] < GRID_H)
+            .slice(0, MAX_STORES);
           Object.assign(state, {
             cityId: CITIES[parsed.cityId] ? parsed.cityId : 'bengaluru',
-            archetypeId: parsed.archetypeId || 'balanced',
-            quarter: Number(parsed.quarter) || 1,
-            cashCr: Number(parsed.cashCr) || 10,
-            stores: parsed.stores,
-            riders: Number(parsed.riders) || 22,
-            discount: Number(parsed.discount) || 10,
-            mix: Number(parsed.mix) || 45,
-            fee: Number(parsed.fee) || 15,
+            archetypeId: ARCHETYPES[parsed.archetypeId] ? parsed.archetypeId : 'balanced',
+            quarter: Math.min(MAX_QUARTERS, Math.max(1, num(parsed.quarter, 1))),
+            cashCr: num(parsed.cashCr, CITIES[parsed.cityId] ? CITIES[parsed.cityId].startCashCr : 10),
+            stores: cleanStores,
+            riders: Math.min(40, Math.max(10, num(parsed.riders, 22))),
+            discount: Math.min(25, Math.max(0, num(parsed.discount, 10))),
+            mix: Math.min(70, Math.max(20, num(parsed.mix, 45))),
+            fee: Math.min(35, Math.max(0, num(parsed.fee, 15))),
             history: Array.isArray(parsed.history) ? parsed.history : [],
             finished: Boolean(parsed.finished),
           });
