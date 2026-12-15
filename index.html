@@ -1066,7 +1066,8 @@
               </div>
               <span class="inline-block mt-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-sky-300 border border-slate-700">${c.tag}</span>
               <p class="text-xs text-slate-400 mt-2">${c.desc}</p>
-              <p class="text-[11px] font-mono text-emerald-300 mt-2">Cash: ₹${c.startCashCr}Cr • AOV: ₹${c.baseAov} • Rent: ₹${c.rentLakhsPerStore}L</p>
+              <p class="text-[11px] font-mono text-emerald-300 mt-2">Cash: ₹${c.startCashCr.toFixed(1)}Cr • AOV: ₹${c.baseAov} • Rent: ₹${c.rentLakhsPerStore}L/store/qtr</p>
+              <p class="text-[11px] font-mono text-sky-300 mt-0.5">Rider: ₹${c.riderCostPerQtrLakhs.toFixed(2)}L/qtr • Demand: ${c.demandScale.toFixed(2)}x</p>
             </button>
           `;
         }).join('');
