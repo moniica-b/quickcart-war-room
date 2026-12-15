@@ -98,6 +98,28 @@
 
   <main class="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
 
+  <!-- Quick Start (3 steps): added after peer testing found the first attempt confusing -->
+  <details id="quickStart" open class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 px-3.5 py-2.5">
+    <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-emerald-300 select-none">
+      <span>New here? Quick Start in 3 steps</span>
+      <span class="text-[11px] font-mono text-slate-400">Click to hide / show</span>
+    </summary>
+    <div class="mt-2.5 pt-2.5 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px] sm:text-xs text-slate-300">
+      <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2.5">
+        <p class="font-bold text-white">1. Place your dark stores</p>
+        <p class="text-slate-400 mt-0.5">Keep the default Bengaluru + Balanced start (or change it in Market &amp; Preset Setup). Click grid cells to put <b>DS</b> stores on the purple demand dots; amber cells mean wasted overlapping rent.</p>
+      </div>
+      <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2.5">
+        <p class="font-bold text-white">2. Set the 4 levers, then Execute Quarter</p>
+        <p class="text-slate-400 mt-0.5">Adjust riders, discount, fresh mix and delivery fee. Watch <b>Contrib. Margin</b> (keep it positive) and <b>10-Min SLA</b> (keep it &ge;88%). Press <b>Execute Quarter</b>; each of the six quarters brings a new shock.</p>
+      </div>
+      <div class="rounded-lg bg-slate-900/70 border border-slate-800 p-2.5">
+        <p class="font-bold text-white">3. Save, replay, compare</p>
+        <p class="text-slate-400 mt-0.5"><b>Save Snapshot</b> after Q6, press <b>Restart Q1</b> and try a different strategy, then open <b>Debrief &amp; Compare</b>. The first run feels busy; most players need a few runs before the trade-offs click. Stuck? Use <b>Co-Pilot Hint</b> and the Issues panel.</p>
+      </div>
+    </div>
+  </details>
+
   <!-- BAR 1: Market & Preset Setup -->
   <details id="barSetup" style="scroll-margin-top: 72px;" class="rounded-xl border border-slate-800 bg-slate-950/90 overflow-hidden">
     <summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-900 transition select-none">
@@ -175,7 +197,7 @@
       <div class="flex flex-col gap-3 min-w-0">
 
         <!-- Collapsible How to Play Guide -->
-        <details id="howToPlay" open class="rounded-xl border border-slate-800 bg-slate-950/90 px-3.5 py-2.5">
+        <details id="howToPlay" class="rounded-xl border border-slate-800 bg-slate-950/90 px-3.5 py-2.5">
           <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-sky-300 select-none">
             <span>How to Play (30-Second Quick Start)</span>
             <span class="text-[11px] font-mono text-slate-400">Click to hide / show</span>
@@ -212,6 +234,7 @@
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <button type="button" id="autoOptimizeQuarterBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-md shadow-emerald-600/20 transition disabled:opacity-40 disabled:cursor-not-allowed">Auto-Optimize Quarter</button>
             <button type="button" id="aiHintBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-300 transition">Co-Pilot Hint</button>
+            <label class="flex items-center gap-1 px-1 text-[11px] text-slate-300 cursor-pointer select-none" title="Instructor setting: keeps Auto-Optimize and Fix All locked until your team has saved its own Run A snapshot"><input type="checkbox" id="runALockToggle" checked class="accent-emerald-500" /> Run A lock</label>
             <button type="button" id="resetRunBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition">Restart Q1</button>
           </div>
         </div>
@@ -692,6 +715,20 @@
         },
       ];
 
+      // Builds the "Engine effects" line from the same numbers the engine uses, so text and maths cannot drift apart.
+      function shockEffects(s) {
+        const sg = (n) => (n > 0 ? '+' : '\u2212') + Math.abs(n);
+        const pt = (n) => (Math.abs(n) === 1 ? 'pt' : 'pts');
+        const parts = [];
+        const d = Math.round((s.demandMult - 1) * 100);
+        if (d !== 0) parts.push(`demand ${sg(d)}%`);
+        if (s.slaPenalty > 0) parts.push(`SLA \u2212${s.slaPenalty} ${pt(s.slaPenalty)}`);
+        const c = Math.round(s.cogsShift * 100);
+        if (c !== 0) parts.push(`COGS ${sg(c)} ${pt(c)}`);
+        if (s.churnShift !== 0) parts.push(`churn ${sg(s.churnShift)} ${pt(s.churnShift)}`);
+        return parts.length ? `Engine effects: ${parts.join(', ')}.` : 'Engine effects: none (baseline).';
+      }
+
       function computeQuarterProjection(simState) {
         const city = CITIES[simState.cityId];
         const qIdx = Math.min(simState.quarter - 1, SHOCKS.length - 1);
@@ -1044,6 +1081,26 @@
         } catch (_) {}
       }
 
+      // Escape text before it is placed in innerHTML (snapshot names are typed by the player).
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Instructor setting: keep Auto-Optimize / Fix All locked until the team has saved its own Run A snapshot.
+      let runALock = true;
+      function autoToolsLocked() {
+        return runALock && !state.savedRuns.some((r) => !String(r.id).startsWith('bench_'));
+      }
+      function guardAuto(fn) {
+        return () => {
+          if (autoToolsLocked()) {
+            showToast('Locked: play Run A yourself, then Save Snapshot (instructors can untick "Run A lock").');
+            return;
+          }
+          fn();
+        };
+      }
+
       function showToast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
@@ -1146,9 +1203,15 @@
           : proj.shock.title;
         document.getElementById('shockDesc').textContent = state.finished
           ? 'Save your strategy snapshot and open Debrief & Compare to review against benchmark teams.'
-          : proj.shock.desc;
+          : `${proj.shock.desc} ${shockEffects(proj.shock)}`;
         document.getElementById('aiHintText').textContent = proj.shock.hint;
         document.getElementById('autoOptimizeQuarterBtn').disabled = state.finished;
+        {
+          const ab = document.getElementById('autoOptimizeQuarterBtn');
+          const lk = autoToolsLocked();
+          ab.classList.toggle('opacity-60', lk);
+          ab.title = lk ? 'Locked until you save your own Run A snapshot (Run A lock)' : 'Auto-Optimize this quarter (a baseline to beat)';
+        }
 
         const gridEl = document.getElementById('cityGrid');
         gridEl.innerHTML = '';
@@ -1272,7 +1335,7 @@
         issueBadge.textContent = proj.issues.length;
         const fixAllBtn = document.getElementById('fixAllBtn');
         fixAllBtn.classList.toggle('hidden', proj.issues.length === 0 || state.finished);
-        fixAllBtn.onclick = fixAllIssues;
+        fixAllBtn.onclick = guardAuto(fixAllIssues);
         issueBadge.className = `text-[10px] font-mono px-1.5 py-0.5 rounded ${
           proj.issues.length === 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
         }`;
@@ -1421,11 +1484,23 @@
         renderWarRoom();
       };
 
-      document.getElementById('autoOptimizeQuarterBtn').onclick = autoOptimizeQuarter;
+      document.getElementById('autoOptimizeQuarterBtn').onclick = guardAuto(autoOptimizeQuarter);
+      document.getElementById('runALockToggle').onchange = (e) => {
+        runALock = e.target.checked;
+        showToast(runALock ? 'Run A lock ON: Auto-Optimize and Fix All unlock after your first Save Snapshot' : 'Run A lock OFF: Auto-Optimize and Fix All available');
+        renderWarRoom();
+      };
       document.getElementById('ridersSlider').oninput = (e) => { state.riders = Number(e.target.value); renderWarRoom(); };
       document.getElementById('discountSlider').oninput = (e) => { state.discount = Number(e.target.value); renderWarRoom(); };
       document.getElementById('mixSlider').oninput = (e) => { state.mix = Number(e.target.value); renderWarRoom(); };
       document.getElementById('feeSlider').oninput = (e) => { state.fee = Number(e.target.value); renderWarRoom(); };
+
+      (function initQuickStart() {
+        const el = document.getElementById('quickStart');
+        if (!el) return;
+        try { if (localStorage.getItem('quickcart_quickstart_v1') === 'closed') el.open = false; } catch (_) {}
+        el.addEventListener('toggle', () => { try { localStorage.setItem('quickcart_quickstart_v1', el.open ? 'open' : 'closed'); } catch (_) {} });
+      })();
 
       document.getElementById('aiHintBtn').onclick = () => document.getElementById('aiHintBox').classList.toggle('hidden');
       document.getElementById('closeHintBtn').onclick = () => document.getElementById('aiHintBox').classList.add('hidden');
@@ -1478,6 +1553,7 @@
         persistRuns();
         document.getElementById('saveModal').classList.add('hidden');
         renderComparePage();
+        renderWarRoom();
         showToast(`Saved "${name}"`);
       };
 
@@ -1492,14 +1568,14 @@
             <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 flex flex-col justify-between gap-2">
               <div>
                 <div class="flex items-start justify-between gap-2">
-                  <p class="text-sm font-semibold text-white truncate">${r.name}</p>
+                  <p class="text-sm font-semibold text-white truncate">${esc(r.name)}</p>
                   <span class="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border ${badgeCls}">${r.score}</span>
                 </div>
-                <p class="text-[11px] font-mono text-slate-400 mt-1">${r.cityId.toUpperCase()} • Cash ₹${r.finalCashCr.toFixed(2)}Cr • Margin ₹${r.avgMargin}/ord</p>
+                <p class="text-[11px] font-mono text-slate-400 mt-1">${esc(String(r.cityId).toUpperCase())} • Cash ₹${r.finalCashCr.toFixed(2)}Cr • Margin ₹${r.avgMargin}/ord</p>
               </div>
               <div class="flex gap-1.5">
-                ${r.rawSnapshot ? `<button type="button" data-load-run="${r.id}" class="flex-1 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[11px] font-semibold text-white">Load</button>` : ''}
-                <button type="button" data-del-run="${r.id}" class="px-2.5 py-1 rounded bg-rose-600/15 hover:bg-rose-600/30 border border-rose-500/40 text-[11px] text-rose-300">Delete</button>
+                ${r.rawSnapshot ? `<button type="button" data-load-run="${esc(r.id)}" class="flex-1 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[11px] font-semibold text-white">Load</button>` : ''}
+                <button type="button" data-del-run="${esc(r.id)}" class="px-2.5 py-1 rounded bg-rose-600/15 hover:bg-rose-600/30 border border-rose-500/40 text-[11px] text-rose-300">Delete</button>
               </div>
             </div>
           `;
